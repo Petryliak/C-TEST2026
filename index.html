@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Інтерактивний тест з C#</title>
+<style>
+    :root {
+        --primary-color: #0078d4;
+        --primary-hover: #005a9e;
+        --bg-color: #f3f2f1;
+        --card-bg: #ffffff;
+        --text-color: #323130;
+        --border-radius: 12px;
+        --correct-color: #107c10;
+        --correct-bg: #dff6dd;
+        --wrong-color: #d13438;
+        --wrong-bg: #fde7e9;
+        --neutral-border: #e1dfdd;
+    }
+    body {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background-color: var(--bg-color);
+        color: var(--text-color);
+        line-height: 1.6;
+        margin: 0;
+        padding: 20px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+    }
+    .quiz-container {
+        width: 100%;
+        max-width: 700px;
+        background: var(--card-bg);
+        padding: 30px;
+        border-radius: var(--border-radius);
+        box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+        position: relative;
+    }
+    .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+        font-weight: bold;
+        color: var(--primary-color);
+    }
+    .progress-bar-container {
+        width: 100%;
+        height: 8px;
+        background-color: var(--neutral-border);
+        border-radius: 4px;
+        margin-bottom: 30px;
+        overflow: hidden;
+    }
+    .progress-bar {
+        height: 100%;
+        background-color: var(--primary-color);
+        width: 0%;
+        transition: width 0.3s ease;
+    }
+    .question-text {
+        font-size: 1.3em;
+        font-weight: 600;
+        margin-bottom: 25px;
+    }
+    .options {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+    .option-item {
+        margin-bottom: 15px;
+        padding: 15px 20px;
+        background: var(--card-bg);
+        border: 2px solid var(--neutral-border);
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        font-size: 1.1em;
+        display: flex;
+        align-items: center;
+    }
+    .option-item:hover:not(.disabled) {
+        background: #f3f2f1;
+        border-color: var(--primary-color);
+    }
+    .option-item.disabled {
+        cursor: default;
+        pointer-events: none;
+    }
+    .option-item.correct {
+        background-color: var(--correct-bg);
+        border-color: var(--correct-color);
+        color: var(--correct-color);
+        font-weight: bold;
+    }
+    .option-item.wrong {
+        background-color: var(--wrong-bg);
+        border-color: var(--wrong-color);
+        color: var(--wrong-color);
+    }
+    .btn-next {
+        display: none;
+        width: 100%;
+        margin-top: 30px;
+        padding: 15px;
+        font-size: 1.2em;
+        font-weight: bold;
+        color: #fff;
+        background: var(--primary-color);
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: background 0.3s;
+    }
+    .btn-next:hover {
+        background: var(--primary-hover);
+    }
+    .result-container {
+        display: none;
+        text-align: center;
+    }
+    .result-title {
+        font-size: 2em;
+        margin-bottom: 20px;
+        color: var(--primary-color);
+    }
+    .result-score {
+        font-size: 1.5em;
+        font-weight: bold;
+        margin-bottom: 30px;
+    }
+    .btn-restart {
+        display: inline-block;
+        padding: 15px 30px;
+        font-size: 1.1em;
+        font-weight: bold;
+        color: #fff;
+        background: var(--correct-color);
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: background 0.3s;
+    }
+    .btn-restart:hover {
+        background: #0c5e0c;
+    }
+</style>
+</head>
+<body>
+
+<div class="quiz-container" id="quiz-box">
+    <div id="quiz-content">
+        <div class="header">
+            <span id="question-counter">Питання 1 / 100</span>
+            <span id="score-counter">Бали: 0</span>
+        </div>
+        <div class="progress-bar-container">
+            <div class="progress-bar" id="progress-bar"></div>
+        </div>
+        
+        <div class="question-text" id="question-text">Завантаження...</div>
+        <ul class="options" id="options-list">
+            <!-- Варіанти відповідей генеруються через JS -->
+        </ul>
+        
+        <button class="btn-next" id="btn-next" onclick="nextQuestion()">Наступне питання ➔</button>
+    </div>
+
+    <div class="result-container" id="result-content">
+        <div class="result-title">Тест завершено!</div>
+        <div class="result-score" id="final-score">Твій результат: 0 з 100</div>
+        <button class="btn-restart" onclick="restartQuiz()">Почати знову</button>
+    </div>
+</div>
+
+<script>
+    // Масив з 100 питаннями (Перший елемент масиву відповідей - правильний)
+    const allQuestions = [
+        ["Як правильно вивести текстовий рядок \"Hello\" у консоль мовою C#?", ["Console.WriteLine(\"Hello\");", "Console.Write(\"Hello\");", "print(\"Hello\");", "System.out.println(\"Hello\");"]],
+        ["Як правильно оголосити цілочисельну змінну з іменем \"number\" та ініціалізувати її значенням 5?", ["int number = 5;", "num number = 5;", "integer number = 5;", "number int = 5;"]],
+        ["Який тип даних використовується в C# для створення змінних, що зберігають логічні значення?", ["bool", "boolean", "logical", "bit"]],
+        ["За допомогою яких символів створюється однорядковий коментар у C#?", ["//", "/*", "<!--", "#"]],
+        ["Який правильний синтаксис для оголошення одновимірного масиву з п'яти цілих чисел?", ["int[] arr = new int[5];", "int arr[5];", "array<int> arr = new array(5);", "int arr = new int[5];"]],
+        ["Яке ключове слово вказує на те, що метод не повертає жодного значення?", ["void", "null", "empty", "return"]],
+        ["За допомогою якого символу позначається наслідування одного класу від іншого в C#?", [":", "extends", "inherits", "->"]],
+        ["Який цикл гарантовано виконається хоча б один раз, незалежно від умови?", ["do-while", "while", "for", "foreach"]],
+        ["Який спеціальний символ використовується для рядкової інтерполяції (вбудовування змінних у рядок)?", ["$", "@", "#", "%"]],
+        ["Яке ключове слово використовується для оголошення константи, значення якої не можна змінити?", ["const", "final", "static", "readonly"]],
+        ["Який метод є стандартною точкою входу в консольну програму на мові C#?", ["Main()", "Start()", "Init()", "Program()"]],
+        ["Який оператор порівняння використовується для перевірки на нерівність?", ["!=", "<>", "!==", "not="]],
+        ["Яке ключове слово використовується на початку файлу для підключення простору імен?", ["using", "import", "include", "require"]],
+        ["За допомогою якого ключового слова створюється новий екземпляр(об'єкт) класу?", ["new", "create", "init", "class"]],
+        ["Який модифікатор доступу робить метод чи поле класу доступним лише в межах цього ж самого класу?", ["private", "protected", "internal", "public"]],
+        ["Які ключові слова використовуються в C# для визначення блоків доступу у властивостях?", ["get, set", "read, write", "input, output", "value, assign"]],
+        ["В якому блоці коду безпосередньо перехоплюються та обробляються винятки?", ["catch", "try", "finally", "throw"]],
+        ["Яким ключовим словом обов'язково має завершуватися кожен блок case у конструкції switch?", ["break", "stop", "end", "exit"]],
+        ["Яке ключове слово використовується для неявної типізації локальної змінної в C#?", ["var", "let", "auto", "dynamic"]],
+        ["Який тип даних використовується для зберігання одного символу в C#?", ["char", "string", "letter", "symbol"]],
+        ["Який тип даних використовується для зберігання чисел з плаваючою комою?", ["float (або double)", "int", "boolean", "string"]],
+        ["Який метод використовується для перетворення рядка «123» у ціле число типу int?", ["int.Parse()", "int.Convert()", "String.ToInt()", "(int)\"123\""]],
+        ["Як називається автоматичне перетворення меншого типу даних у більший (наприклад, int у double)?", ["Неявне приведення (Implicit cast)", "Явне приведення", "Боксинг", "Анбоксинг"]],
+        ["Який синтаксис використовується для явного приведення типу (cast) змінної x до типу int?", ["(int)x", "int(x)", "convert.int(x)", "cast(int)x"]],
+        ["Який метод використовується для зчитування рядка тексту, введеного користувачем у консоль?", ["Console.ReadLine()", "Console.Read()", "Console.Input()", "Console.Get()"]],
+        ["Який оператор використовується для знаходження залишку від ділення?", ["%", "/", "\\", "mod"]],
+        ["Який оператор є логічним «АБО» у мові C#?", ["||", "&&", "|", "OR"]],
+        ["Як виглядає тернарний умовний оператор у C#?", ["умова ? істина : хиба", "умова : істина ? хиба", "if (умова) ? істина : хиба", "умова -> істина | хиба"]],
+        ["Що робить оператор інкременту ++, якщо він стоїть перед змінною (++x)?", ["Спочатку збільшує значення, потім повертає його", "Повертає старе значення, потім збільшує", "Видає помилку синтаксису", "Віднімає одиницю"]],
+        ["Який метод класу Math використовується для знаходження найбільшого з двох чисел?", ["Math.Max()", "Math.Highest()", "Math.Maximum()", "Math.Top()"]],
+        ["Який метод класу Math використовується для обчислення квадратного кореня?", ["Math.Sqrt()", "Math.Root()", "Math.Square()", "Math.Pow()"]],
+        ["Який метод класу Math округлює число з плаваючою комою до найближчого цілого?", ["Math.Round()", "Math.Floor()", "Math.Ceiling()", "Math.Truncate()"]],
+        ["Яка властивість використовується для визначення кількості символів у рядку?", ["Length", "Count", "Size", "Elements"]],
+        ["Який метод перетворює всі букви рядка у верхній регістр?", ["ToUpper()", "UpperCase()", "ToCapital()", "MakeUpper()"]],
+        ["Який метод використовується для знаходження індексу першого входження підрядка в рядок?", ["IndexOf()", "Find()", "Search()", "Position()"]],
+        ["Який метод використовується для вилучення підрядка (частини рядка) починаючи з певного індексу?", ["Substring()", "Slice()", "Split()", "Cut()"]],
+        ["Які два значення може приймати змінна типу bool у C#?", ["true, false", "1, 0", "yes, no", "on, off"]],
+        ["Який результат виразу (5 > 3) && (2 < 4)?", ["true", "false", "null", "Помилка компіляції"]],
+        ["Яке ключове слово використовується для перевірки альтернативної умови, якщо перша умова хибна?", ["else if", "elseif", "if else", "elif"]],
+        ["Чи є обов'язковим блок else після використання конструкції if?", ["Ні", "Так", "Тільки всередині циклів", "Тільки для числових змінних"]],
+        ["Яке ключове слово в switch вказує на блок коду, який виконається, якщо жоден case не співпав?", ["default", "else", "fallback", "case *"]],
+        ["Який цикл найкраще підходить, коли заздалегідь відома точна кількість ітерацій?", ["for", "while", "do-while", "foreach"]],
+        ["Який синтаксис є правильним для оголошення базового циклу for?", ["for(int i=0; i<10; i++)", "for(i=0 to 10)", "for i in range(10)", "for(int i=0; i++)"]],
+        ["Яке ключове слово використовується для дострокового виходу з циклу?", ["break", "stop", "exit", "return"]],
+        ["Яке ключове слово припиняє поточну ітерацію циклу і переходить до наступної?", ["continue", "skip", "next", "pass"]],
+        ["Яким є індекс першого елемента в масиві у мові C#?", ["0", "1", "-1", "Залежить від типу масиву"]],
+        ["Яка властивість використовується для отримання загальної кількості елементів у масиві?", ["Length", "Size", "Count", "Capacity"]],
+        ["Як звернутися до третього елемента масиву з іменем myArray?", ["myArray[2]", "myArray[3]", "myArray(2)", "myArray(3)"]],
+        ["Який цикл спеціально призначений для перебору всіх елементів масиву або колекції?", ["foreach", "for", "while", "repeat"]],
+        ["Який синтаксис правильний для ініціалізації масиву значеннями відразу при його створенні?", ["int[] arr = {1, 2, 3};", "int arr = [1, 2, 3];", "int[] arr = new [1, 2, 3];", "array arr = {1, 2, 3};"]],
+        ["Чи можна вільно змінити розмір стандартного масиву Array після його створення в пам'яті?", ["Ні", "Так", "Тільки збільшити", "Тільки зменшити"]],
+        ["Який статичний метод використовується для сортування масиву вбудованим інструментом класу Array?", ["Array.Sort()", "Array.Order()", "Math.Sort()", "Sort.Array()"]],
+        ["Що станеться, якщо спробувати звернутися до елемента масиву за індексом, який більший за його розмір?", ["Виникне виняток IndexOutOfRangeException", "Повернеться 0", "Повернеться null", "Створиться новий елемент"]],
+        ["Який оператор використовується для операції додавання з одночасним присвоєнням в C#?", ["+=", "=+", "++", "add="]],
+        ["За допомогою якого символу в C# екрануються спеціальні символи всередині рядка?", ["\\", "/", "@", "%"]],
+        ["Що таке метод у мові програмування C#?", ["Іменований блок коду, який виконує певну дію", "Спеціальна змінна", "Вбудований тип даних", "Клас для зберігання даних"]],
+        ["Який правильний синтаксис для виклику методу з іменем “PrintData”, який не приймає параметрів?", ["PrintData();", "call PrintData();", "PrintData;", "PrintData[]"]],
+        ["Де обов'язково повинні бути оголошені методи у мові C#?", ["Всередині класів або структур", "У будь-якому місці файлу", "Тільки в методі Main", "В окремому файлі"]],
+        ["Що означає модифікатор \"static\" перед оголошенням методу?", ["Метод належить класу в цілому, а не конкретному об'єкту", "Метод не може бути змінений", "Метод доступний всім", "Метод виконується першим"]],
+        ["Який правильний синтаксис оголошення методу, що нічого не повертає і приймає одне ціле число?", ["void MyMethod(int x)", "void MyMethod(x)", "int MyMethod(void)", "method MyMethod(int x)"]],
+        ["Як називаються конкретні значення, які передаються у метод під час його виклику?", ["Аргументи", "Параметри", "Змінні", "Властивості"]],
+        ["Яке ключове слово використовується для вихідних параметрів, які обов'язково мають бути ініціалізовані всередині методу?", ["out", "ref", "in", "return"]],
+        ["Що таке optional (необов'язковий) параметр методу?", ["Параметр, якому присвоєно значення за замовчуванням", "Параметр, що повертає значення", "Порожній параметр", "Статичний параметр"]],
+        ["Де повинні розташовуватися необов'язкові параметри в списку параметрів при оголошенні методу?", ["В кінці списку параметрів", "На початку списку", "В будь-якому місці", "В окремому списку"]],
+        ["Що таке перевантаження методів (overloading) у C#?", ["Створення кількох методів з однаковим іменем, але різними параметрами", "Зміна тіла існуючого методу", "Рекурсивний виклик методу", "Передача занадто великих даних у метод"]],
+        ["Що НЕ є частиною сигнатури методу, яка використовується компілятором для перевантаження?", ["Тип повернення", "Ім'я методу", "Кількість параметрів", "Типи параметрів"]],
+        ["Чи буде помилкою створення двох методів з однаковим іменем і параметрами, але різними типами повернення?", ["Так", "Ні", "Залежить від середовища розробки", "Ні, якщо вони static"]],
+        ["Наведіть приклад правильного перевантаження для існуючого методу “void Add(int a, int b)”.", ["void Add(int a, int b, int c)", "int Add(int a, int b)", "void Add(int x, int y)", "static void Add(int a, int b)"]],
+        ["Як компілятор визначає, яку саме версію перевантаженого методу викликати?", ["За кількістю, типом і порядком переданих аргументів", "За типом повернення", "За назвами змінних-аргументів", "Випадковим чином"]],
+        ["Який синтаксис використовується для виклику методу з іменованими аргументами?", ["Method(name: value)", "Method(name = value)", "Method(value -> name)", "Method(:name value)"]],
+        ["Що дозволяють зробити іменовані аргументи під час виклику методу?", ["Передавати аргументи у довільному порядку", "Змінювати тип аргументів на льоту", "Ігнорувати обов'язкові параметри", "Повертати декілька значень"]],
+        ["Що станеться, якщо у метод з єдиним параметром типу int передати змінну типу double без явного приведення типів?", ["Виникне помилка компіляції", "Спрацює неявне приведення типів", "Метод виконається успішно", "Дробова частина просто відкинеться"]],
+        ["Чи є обов'язковим використання ключового слова return у методі, який має тип повернення void?", ["Ні", "Так", "Тільки в кінці методу", "Так, він завжди має повертати 0"]],
+        ["Як називається метод, який використовується для ініціалізації об'єкта класу при його створенні і має таке ж ім'я, як і сам клас?", ["Конструктор", "Деструктор", "Ініціалізатор", "Білдер"]],
+        ["Що є основною концепцією об'єктно-орієнтованого програмування?", ["Об'єкти та класи", "Змінні та цикли", "Функції та масиви", "Вказівники та пам'ять"]],
+        ["Назвіть основні парадигми ООП.", ["Інкапсуляція, Наслідування, Поліморфізм, Абстракція", "Класи, Об'єкти, Методи", "Публічні, Приватні, Захищені", "Дані, Логіка, Інтерфейс"]],
+        ["Що таке клас у мові C# з точки зору концепції ООП?", ["Шаблон або креслення для створення об'єктів", "Конкретна змінна в пам'яті", "Вбудована функція", "Масив даних"]],
+        ["Що таке об'єкт у контексті об'єктно-орієнтованого програмування?", ["Конкретний екземпляр класу", "Назва файлу з кодом", "Блок виділеної пам'яті", "Бібліотека класів"]],
+        ["За допомогою якого ключового слова створюється новий клас у мові C#?", ["class", "object", "struct", "new"]],
+        ["Як правильно створити об'єкт myObj класу Car у мові C#?", ["Car myObj = new Car();", "Car myObj;", "new Car = myObj;", "myObj Car = new();"]],
+        ["Чи можна створити кілька різних об'єктів на основі одного й того ж класу?", ["Так", "Ні", "Тільки два об'єкти", "Залежить від об'єму оперативної пам'яті"]],
+        ["Що таке поле класу у мові C#?", ["Змінна, оголошена безпосередньо в класі", "Локальна змінна будь-якого методу", "Параметр, переданий у конструктор", "Властивість тільки для читання"]],
+        ["Який синтаксис використовується для виклику методу Drive() об'єкта myCar?", ["myCar.Drive();", "Drive(myCar);", "myCar->Drive();", "myCar::Drive();"]],
+        ["Що означає модифікатор static перед полем класу?", ["Поле є спільним для всіх об'єктів цього класу", "Значення поля не можна змінити", "Поле повністю приховане", "Поле доступне без ініціалізації типу"]],
+        ["Як правильно звернутися до статичного методу Print() класу Logger з іншого класу?", ["Logger.Print();", "new Logger().Print();", "Logger->Print();", "Print.Logger();"]],
+        ["Чи можуть два різні методи всередині одного класу мати абсолютно однакове ім'я та параметри?", ["Ні", "Так", "Тільки якщо вони в різних файлах", "Так, якщо вони public"]],
+        ["Що таке конструктор класу в мові програмування C#?", ["Спеціальний метод, що автоматично викликається при створенні об'єкта", "Клас, який видаляє непотрібні об'єкти", "Звичайна статична функція", "Інтерфейс для побудови графіки"]],
+        ["Яке ім'я обов'язково повинен мати конструктор класу у мові C#?", ["Таке ж саме, як і назва самого класу", "Main", "Constructor", "Init"]],
+        ["Який тип даних повертає конструктор класу після успішного виконання?", ["Не має типу повернення (навіть void не пишеться)", "void", "int", "Object"]],
+        ["Чи можна в одному класі створити відразу декілька різних конструкторів?", ["Так (це називається перевантаженням конструкторів)", "Ні", "Максимум два", "Так, але тільки з різними іменами"]],
+        ["Що робить застосування модифікатора доступу public до елемента класу?", ["Робить його доступним з будь-якого місця програми", "Приховує його від інших класів", "Робить його константою", "Видаляє з оперативної пам'яті"]],
+        ["Який модифікатор доступу обмежує використання метода чи змінної тільки в межах того ж самого класу?", ["private", "protected", "public", "internal"]],
+        ["Яке ключове слово вказує, що метод у базовому класі може бути перевизначений у похідних класах?", ["virtual", "abstract", "override", "static"]],
+        ["Яке ключове слово необхідно використовувати у похідному класі для перевизначення віртуального методу?", ["override", "new", "virtual", "base"]],
+        ["Яка головна мета абстракції в об'єктно-орієнтованому підході?", ["Виділення суттєвих характеристик об'єкта та приховування деталей реалізації", "Збільшення об'єму коду", "Створення нових класів", "Шифрування даних"]],
+        ["Що обов'язково повинен зробити похідний клас (якщо він не абстрактний), що успадковує абстрактний клас?", ["Реалізувати всі абстрактні методи та властивості базового класу", "Створити новий об'єкт", "Оголосити нові змінні", "Бути статичним"]],
+        ["Яку функцію виконує get у структурі властивості С#?", ["Повертає значення поля/властивості при зверненні", "Записує нове значення", "Створює властивість у пам'яті", "Видаляє значення"]],
+        ["Якщо клас Dog успадковується від класу Animal, як правильно називається клас Animal?", ["Базовий клас (або батьківський)", "Похідний клас", "Дочірній клас", "Інтерфейс"]],
+        ["Чи підтримує мова програмування С# механізм множинного наслідування класів?", ["Ні (наслідує тільки один клас, але багато інтерфейсів)", "Так, без обмежень", "Лише для абстрактних класів", "Так, але тільки два класи"]],
+        ["Яке IDE найчастіше використовується для створення програм мовою C#?", ["Visual Studio", "Eclipse", "PyCharm", "Android Studio"]]
+    ];
+
+    let currentQuestionIndex = 0;
+    let score = 0;
+    let questions = []; // Тут будуть перемішані питання
+
+    // Функція для перемішування масиву
+    function shuffle(array) {
+        let currentIndex = array.length, randomIndex;
+        while (currentIndex !== 0) {
+            randomIndex = Math.floor(Math.random() * currentIndex);
+            currentIndex--;
+            [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+        }
+        return array;
+    }
+
+    // Ініціалізація тесту
+    function startQuiz() {
+        // Копіюємо і перемішуємо питання (щоб порядок був випадковий, за бажанням можна прибрати shuffle(questions))
+        questions = [...allQuestions]; 
+        // shuffle(questions); // Розкоментуй, якщо хочеш щоб самі питання йшли у випадковому порядку
+        
+        currentQuestionIndex = 0;
+        score = 0;
+        
+        document.getElementById('quiz-content').style.display = 'block';
+        document.getElementById('result-content').style.display = 'none';
+        
+        loadQuestion();
+    }
+
+    // Завантаження поточного питання
+    function loadQuestion() {
+        const questionData = questions[currentQuestionIndex];
+        const questionText = `${currentQuestionIndex + 1}. ${questionData[0]}`;
+        const correctAnswer = questionData[1][0]; // Завжди перший елемент у початковому масиві
+        
+        // Оновлюємо UI
+        document.getElementById('question-counter').innerText = `Питання ${currentQuestionIndex + 1} / ${questions.length}`;
+        document.getElementById('score-counter').innerText = `Бали: ${score}`;
+        document.getElementById('question-text').innerText = questionText;
+        
+        // Прогрес бар
+        const progressPercent = (currentQuestionIndex / questions.length) * 100;
+        document.getElementById('progress-bar').style.width = `${progressPercent}%`;
+
+        // Ховаємо кнопку "Далі"
+        document.getElementById('btn-next').style.display = 'none';
+
+        // Формуємо та перемішуємо варіанти відповідей
+        const optionsList = document.getElementById('options-list');
+        optionsList.innerHTML = '';
+        
+        let options = [...questionData[1]];
+        shuffle(options);
+
+        options.forEach(opt => {
+            const li = document.createElement('li');
+            li.className = 'option-item';
+            // Екрануємо HTML теги
+            li.innerHTML = opt.replace(/</g, "&lt;").replace(/>/g, "&gt;"); 
+            
+            li.onclick = function() {
+                checkAnswer(this, opt, correctAnswer);
+            };
+            optionsList.appendChild(li);
+        });
+    }
+
+    // Перевірка відповіді
+    function checkAnswer(selectedLi, selectedValue, correctValue) {
+        const allOptions = document.querySelectorAll('.option-item');
+        
+        // Блокуємо всі кнопки після вибору
+        allOptions.forEach(opt => opt.classList.add('disabled'));
+
+        if (selectedValue === correctValue) {
+            selectedLi.classList.add('correct');
+            score++;
+            document.getElementById('score-counter').innerText = `Бали: ${score}`;
+        } else {
+            selectedLi.classList.add('wrong');
+            // Шукаємо і підсвічуємо правильну відповідь
+            allOptions.forEach(opt => {
+                if (opt.innerHTML.replace(/&lt;/g, "<").replace(/&gt;/g, ">") === correctValue) {
+                    opt.classList.add('correct');
+                }
+            });
+        }
+
+        // Показуємо кнопку "Наступне питання"
+        document.getElementById('btn-next').style.display = 'block';
+    }
+
+    // Перехід до наступного питання
+    function nextQuestion() {
+        currentQuestionIndex++;
+        if (currentQuestionIndex < questions.length) {
+            loadQuestion();
+        } else {
+            showResults();
+        }
+    }
+
+    // Показ результатів
+    function showResults() {
+        document.getElementById('quiz-content').style.display = 'none';
+        const resultContainer = document.getElementById('result-content');
+        resultContainer.style.display = 'block';
+        
+        document.getElementById('progress-bar').style.width = `100%`;
+
+        const finalScore = document.getElementById('final-score');
+        finalScore.innerText = `Твій результат: ${score} з ${questions.length} правильних відповідей!`;
+        
+        if (score >= 90) {
+            finalScore.style.color = 'var(--correct-color)';
+        } else if (score >= 60) {
+            finalScore.style.color = '#b8860b';
+        } else {
+            finalScore.style.color = 'var(--wrong-color)';
+        }
+    }
+
+    // Рестарт
+    function restartQuiz() {
+        startQuiz();
+    }
+
+    // Запускаємо тест при завантаженні сторінки
+    startQuiz();
+</script>
+
+</body>
+</html>
